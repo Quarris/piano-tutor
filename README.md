@@ -1,1 +1,29 @@
-# piano-tutor
+# Piano Tutor
+
+Android app that shows falling notes over a piano, listens through the microphone, and waits for you to play each note.
+
+## Using the app
+
+- **Hands:** practise left, right or both. The other hand is shown dimmed.
+- **Easy chords:** accept a chord once more than half of its notes are heard. Off means every note is needed.
+- **Colours:** blue is right hand, orange is left hand, green is heard, red is a wrong note.
+- **Missed by the microphone?** Tap the key on screen.
+- **Import song:** `.mid`, `.musicxml` or `.mxl`.
+- **PDF sheet music:** convert it to `.mxl` with [Audiveris](https://github.com/Audiveris/audiveris) on a PC, then import that.
+
+## Test piano
+
+`test-piano.exe` in each release is a piano for your PC. Click keys or type on the keyboard, and put the phone near the speakers.
+
+## Releasing
+
+1. One time only: add the repository secrets `KEYSTORE_BASE64` and `KEYSTORE_PASSWORD`.
+2. Push a version tag, or publish a GitHub release with one, such as `v1.0.0`.
+3. The workflow builds `piano-tutor.apk` and `test-piano.exe` and attaches them to the release.
+
+The app offers the newest release when it opens. Always sign with the same keystore, because Android rejects updates signed with a different one.
+
+## Credits
+
+- Note detection model: [Basic Pitch](https://github.com/spotify/basic-pitch) by Spotify, Apache License 2.0
+- Test piano samples: [Salamander Grand Piano](https://archive.org/details/SalamanderGrandPianoV3) by Alexander Holm, CC BY 3.0, trimmed and converted
