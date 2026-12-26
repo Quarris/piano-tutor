@@ -6,7 +6,7 @@ Android app that shows falling notes over a piano, listens through the microphon
 
 - **Play:** opens the piano on its own. **Library** and **Settings** are at the top.
 - **Library:** pick a song to practise, or import one: `.pdf`, `.mid`, `.musicxml` or `.mxl`.
-- **Settings:** Easy chords accepts a chord once more than half of its notes are heard. Off means every note is needed.
+- **Settings:** Easy chords accepts a chord once more than half of its notes are heard. Off means every note is needed. Screen orientation is Default (follows the phone's setting), Auto-rotate (always turns), Portrait or Landscape.
 - **About:** shows the version and checks for updates.
 - **Hands:** practise left, right or both. The other hand is shown dimmed.
 - **Colours:** blue is right hand, orange is left hand, green is heard, red is a wrong note.
