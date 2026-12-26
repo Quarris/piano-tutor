@@ -8,8 +8,8 @@ Android app that shows falling notes over a piano, listens through the microphon
 - **Easy chords:** accept a chord once more than half of its notes are heard. Off means every note is needed.
 - **Colours:** blue is right hand, orange is left hand, green is heard, red is a wrong note.
 - **Play on screen:** the piano on the phone works too, with sound and several fingers at once.
-- **Import song:** `.mid`, `.musicxml` or `.mxl`.
-- **PDF sheet music:** convert it with the PDF converter below, then import the result.
+- **Import song:** `.pdf`, `.mid`, `.musicxml` or `.mxl`.
+- **PDF sheet music:** printed music only. The first one downloads a 175 MB music reader, then PDFs are converted on the phone itself.
 
 ## Test piano
 
@@ -17,13 +17,13 @@ Android app that shows falling notes over a piano, listens through the microphon
 
 ## PDF converter
 
-`pdf-converter` is a static web page that turns printed sheet music (PDF or pictures) into `.musicxml`. Everything runs in the browser, and files are never uploaded.
+`pdf-converter` is a static web page that turns printed sheet music (PDF or pictures) into `.musicxml`. Everything runs in the browser, and files are never uploaded. The app has it built in, so build it before building the app.
 
 ```bash
 cd pdf-converter && npm ci && npm run build
 ```
 
-Copy the contents of `dist` into any folder of a GitHub Pages site. The music reader's models (175 MB) come from Hugging Face on first use, then stay in the browser's cache. Needs Node 24.18.1 or newer to build.
+To use it on a website too, copy the contents of `dist` into any folder of a GitHub Pages site. The music reader's models (175 MB) come from Hugging Face on first use, then stay in the browser's cache. Needs Node 24.18.1 or newer to build.
 
 ## Releasing
 

@@ -1,4 +1,4 @@
-import type { Model } from '@claudiamatosa/homr-web';
+import { MODELS, type Model } from '@claudiamatosa/homr-web';
 
 const CACHE = 'sheet-music-models';
 
@@ -21,6 +21,12 @@ export async function loadModel(model: Model, onBytes: (count: number) => void, 
   const bytes = await new Response(response.body.pipeThrough(counter)).arrayBuffer();
   await cache?.put(model.url, new Response(bytes)).catch(() => undefined);
   return bytes;
+}
+
+export async function hasModels(): Promise<boolean> {
+  const cache = await caches.open(CACHE).catch(() => undefined);
+  const kept = await Promise.all(MODELS.map((model) => cache?.match(model.url)));
+  return kept.every(Boolean);
 }
 
 export const forgetModels = () => caches.delete(CACHE).catch(() => false);

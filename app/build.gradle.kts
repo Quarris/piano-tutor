@@ -49,7 +49,8 @@ android {
         buildConfig = true
     }
 
-    sourceSets["main"].assets.directories += "../samples"
+    sourceSets["main"].assets.directories += listOf("../samples", "../pdf-converter/dist")
+    androidResources.ignoreAssetsPatterns += listOf("ort.webgpu*", "ort-wasm-simd-threaded.asyncify*")
 
     packaging { jniLibs.useLegacyPackaging = true }
 }
