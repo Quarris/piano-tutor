@@ -9,11 +9,21 @@ Android app that shows falling notes over a piano, listens through the microphon
 - **Colours:** blue is right hand, orange is left hand, green is heard, red is a wrong note.
 - **Play on screen:** the piano on the phone works too, with sound and several fingers at once.
 - **Import song:** `.mid`, `.musicxml` or `.mxl`.
-- **PDF sheet music:** convert it to `.mxl` with [Audiveris](https://github.com/Audiveris/audiveris) on a PC, then import that.
+- **PDF sheet music:** convert it with the PDF converter below, then import the result.
 
 ## Test piano
 
 `test-piano.exe` in each release is a piano for your PC. Click keys or type on the keyboard, and put the phone near the speakers.
+
+## PDF converter
+
+`pdf-converter` is a static web page that turns printed sheet music (PDF or pictures) into `.musicxml`. Everything runs in the browser, and files are never uploaded.
+
+```bash
+cd pdf-converter && npm ci && npm run build
+```
+
+Copy the contents of `dist` into any folder of a GitHub Pages site. The music reader's models (175 MB) come from Hugging Face on first use, then stay in the browser's cache. Needs Node 24.18.1 or newer to build.
 
 ## Releasing
 
@@ -27,3 +37,4 @@ The app offers the newest release when it opens. Always sign with the same keyst
 
 - Note detection model: [Basic Pitch](https://github.com/spotify/basic-pitch) by Spotify, Apache License 2.0
 - Piano samples: [Salamander Grand Piano](https://archive.org/details/SalamanderGrandPianoV3) by Alexander Holm, CC BY 3.0, trimmed and converted
+- Sheet music reader: [homr](https://github.com/liebharc/homr), AGPL-3.0, through [homr-web](https://github.com/claudiamatosa/homr-web); model weights CC BY-SA 4.0

@@ -1,0 +1,17 @@
+{
+  "name": "pdf-converter",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24.18.1" },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build"
+  },
+  "dependencies": {
+    "@claudiamatosa/homr-web": "github:claudiamatosa/homr-web#81e5d14468a20a55d47212c3b76b1cac29e163a3"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2",
+    "vite": "8.4.2"
+  }
+}

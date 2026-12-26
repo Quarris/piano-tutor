@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sheet Music Converter</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='85' font-size='85'>🎼</text></svg>" />
+    <script type="module" src="./src/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Sheet Music Converter</h1>
+      <p>Turns printed sheet music into a file that Piano Tutor can import. Your files never leave this device.</p>
+
+      <label id="picker">
+        <strong>Drop a PDF here, or click to choose</strong>
+        <span>PNG, JPEG and WebP pictures work too. Several files are read in order as one song.</span>
+        <input id="files" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp" />
+      </label>
+      <p class="hint">The first conversion downloads about 175 MB, which your browser then keeps. A computer works best.</p>
+
+      <section id="working" hidden>
+        <p id="step"></p>
+        <progress id="bar"></progress>
+        <button id="stop" type="button">Stop</button>
+      </section>
+
+      <p id="error" role="alert"></p>
+
+      <section id="result" hidden>
+        <p id="summary" role="status"></p>
+        <ul id="warnings"></ul>
+        <label>Song name <input id="title" type="text" /></label>
+        <button id="download" class="primary" type="button">Download</button>
+        <p class="hint">On your phone, open Piano Tutor, tap Import song and choose the file.</p>
+      </section>
+    </main>
+
+    <footer>
+      Uses <a href="https://github.com/liebharc/homr">homr</a> (https://github.com/liebharc/homr), licensed under AGPL-3.0,
+      through <a href="https://github.com/claudiamatosa/homr-web">homr-web</a>.
+      homr model weights by the homr contributors, https://github.com/liebharc/homr, licensed under
+      <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
+      <a href="./licenses.txt">Other licences</a>.
+    </footer>
+  </body>
+</html>
