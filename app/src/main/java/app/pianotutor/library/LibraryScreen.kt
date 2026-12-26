@@ -1,5 +1,6 @@
 package app.pianotutor.library
 
+import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
@@ -30,11 +31,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import app.pianotutor.convert.ConverterScreen
 import app.pianotutor.song.Song
 import app.pianotutor.update.Update
 import app.pianotutor.update.Updater
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import java.io.File
+
+private data class Pdf(val uri: Uri, val title: String)
 
 @Composable
 fun LibraryScreen(visible: Boolean, onPlay: (Song) -> Unit) {
@@ -53,10 +58,16 @@ fun LibraryScreen(visible: Boolean, onPlay: (Song) -> Unit) {
         }
     }
 
+    fun save(name: String, bytes: ByteArray) = attempt {
+        library.save(name, bytes)
+        entries = library.entries()
+    }
+
+    var pdf by remember { mutableStateOf<Pdf?>(null) }
     val importSong = rememberLauncherForActivityResult(OpenDocument()) { uri ->
         if (uri != null) attempt {
-            library.import(uri)
-            entries = library.entries()
+            val pick = library.open(uri)
+            if (pick.isPdf) pdf = Pdf(uri, File(pick.name).nameWithoutExtension) else save(pick.name, pick.bytes)
         }
     }
 
@@ -64,6 +75,22 @@ fun LibraryScreen(visible: Boolean, onPlay: (Song) -> Unit) {
     LaunchedEffect(Unit) { update = Updater.check() }
 
     if (!visible) return
+    pdf?.let { (uri, title) ->
+        ConverterScreen(
+            pdf = uri,
+            title = title,
+            onConverted = {
+                pdf = null
+                save("$title.musicxml", it.encodeToByteArray())
+            },
+            onCrash = {
+                pdf = null
+                Toast.makeText(context, "The phone ran out of memory converting that PDF", Toast.LENGTH_LONG).show()
+            },
+            onClose = { pdf = null },
+        )
+        return
+    }
     Column(Modifier.fillMaxSize().displayCutoutPadding().padding(horizontal = 24.dp, vertical = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Piano Tutor", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)

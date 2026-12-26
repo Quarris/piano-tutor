@@ -37,6 +37,18 @@ a {
   display: none !important;
 }
 
+.in-app {
+  padding-top: 0;
+}
+
+.in-app :is(h1, #picker, #stop, .site) {
+  display: none;
+}
+
+.in-app:has(#working:not([hidden])) footer a {
+  pointer-events: none;
+}
+
 #picker {
   display: grid;
   gap: 0.25rem;
