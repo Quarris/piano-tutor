@@ -49,6 +49,8 @@ android {
         buildConfig = true
     }
 
+    sourceSets["main"].assets.directories += "../samples"
+
     packaging { jniLibs.useLegacyPackaging = true }
 }
 

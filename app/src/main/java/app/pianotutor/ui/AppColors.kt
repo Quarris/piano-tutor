@@ -9,6 +9,7 @@ object AppColors {
     val leftHand = Color(0xFFFF9F43)
     val heard = Color(0xFF3DDC97)
     val wrong = Color(0xFFFF5C5C)
+    val pressed = Color(0xFF9AA3B5)
     val whiteKey = Color(0xFFF4F5F7)
     val blackKey = Color(0xFF1C1F27)
     val lane = Color(0xFF242833)

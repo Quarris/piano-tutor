@@ -69,6 +69,21 @@ class PlayerTest {
     }
 
     @Test
+    fun `a touched key counts once even when the microphone hears it too`() {
+        val player = Player(song, null, false)
+        player.run(5.0)
+        assertFalse(player.touch(62, now))
+        assertTrue(player.touch(60, now))
+        val touched = now
+        player.run(5.0)
+        player.press(60, at = touched + 0.25)
+        assertEquals(1.0, player.position, 1e-9)
+        assertTrue(player.waiting)
+        assertTrue(player.touch(60, now))
+        assertFalse(player.waiting)
+    }
+
+    @Test
     fun `an octave overtone does not count as the note`() {
         val player = Player(song, null, false)
         player.run(5.0)

@@ -44,7 +44,7 @@ import kotlinx.coroutines.flow.catch
 private const val ACCEPT_MOST = "acceptMost"
 
 @Composable
-fun PlayerScreen(song: Song, onBack: () -> Unit) {
+fun PlayerScreen(song: Song, sound: PianoSound, onBack: () -> Unit) {
     val context = LocalContext.current
     val settings = remember { context.getSharedPreferences("settings", Context.MODE_PRIVATE) }
     var acceptMost by remember { mutableStateOf(settings.getBoolean(ACCEPT_MOST, false)) }
@@ -91,7 +91,7 @@ fun PlayerScreen(song: Song, onBack: () -> Unit) {
             TextButton(onClick = { restart() }) { Text("Restart") }
         }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            FallingNotes(song, player, Modifier.fillMaxSize())
+            FallingNotes(song, player, sound, Modifier.fillMaxSize())
             if (player.finished) Text("Well played!", style = MaterialTheme.typography.displaySmall, color = AppColors.heard)
         }
     }
