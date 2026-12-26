@@ -5,3 +5,5 @@ target/
 local.properties
 *.jks
 .idea/
+node_modules/
+dist/
