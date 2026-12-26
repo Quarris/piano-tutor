@@ -26,7 +26,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.toSize
 import app.pianotutor.song.Hand
-import app.pianotutor.song.Song
 import app.pianotutor.ui.AppColors
 import kotlinx.coroutines.launch
 
@@ -36,7 +35,8 @@ private const val GAP = 2f
 private class Touch(val midi: Int, val stream: Int, val color: Color)
 
 @Composable
-fun FallingNotes(song: Song, player: Player, sound: PianoSound, modifier: Modifier) {
+fun FallingNotes(player: Player?, sound: PianoSound, modifier: Modifier) {
+    val song = player?.song
     var layout by remember(song) { mutableStateOf<KeyboardLayout?>(null) }
     val text = rememberTextMeasurer(cacheSize = 64)
     val scope = rememberCoroutineScope()
@@ -46,6 +46,7 @@ fun FallingNotes(song: Song, player: Player, sound: PianoSound, modifier: Modifi
         midi,
         sound.press(midi),
         when {
+            player == null -> AppColors.pressed
             player.touch(midi, System.nanoTime() / 1e9) -> AppColors.heard
             player.waiting -> AppColors.wrong
             else -> AppColors.pressed
@@ -69,8 +70,8 @@ fun FallingNotes(song: Song, player: Player, sound: PianoSound, modifier: Modifi
     ) {
         layout?.let {
             drawLanes(it)
-            drawNotes(it, song, player, text)
-            drawKeys(it, song, player, touches.values, text)
+            if (player != null) drawNotes(it, player, text)
+            drawKeys(it, player, touches.values, text)
         }
     }
 }
@@ -84,10 +85,10 @@ private fun DrawScope.drawLanes(layout: KeyboardLayout) {
     }
 }
 
-private fun DrawScope.drawNotes(layout: KeyboardLayout, song: Song, player: Player, text: TextMeasurer) {
+private fun DrawScope.drawNotes(layout: KeyboardLayout, player: Player, text: TextMeasurer) {
     val scale = layout.top / SECONDS_ON_SCREEN
     clipRect(bottom = layout.top) {
-        for (note in song.notes) {
+        for (note in player.song.notes) {
             if (note.end < player.position || note.start > player.position + SECONDS_ON_SCREEN) continue
             val key = layout.boundsOf(note.midi)
             val top = layout.top - ((note.end - player.position) * scale).toFloat() + GAP
@@ -103,19 +104,19 @@ private fun DrawScope.drawNotes(layout: KeyboardLayout, song: Song, player: Play
 
 private fun DrawScope.drawKeys(
     layout: KeyboardLayout,
-    song: Song,
-    player: Player,
+    player: Player?,
     touches: Collection<Touch>,
     text: TextMeasurer,
 ) {
-    val hands = if (player.waiting) {
-        song.notes.filter { it.midi in player.expected && it.start <= player.position + 0.05 && it.end > player.position }
+    val hands = if (player?.waiting == true) {
+        player.song.notes.filter { it.midi in player.expected && it.start <= player.position + 0.05 && it.end > player.position }
             .associate { it.midi to it.hand }
     } else {
         emptyMap()
     }
 
     fun fill(midi: Int, idle: Color) = touches.firstOrNull { it.midi == midi }?.color ?: when {
+        player == null -> idle
         midi in player.heard -> AppColors.heard
         midi in player.wrong -> AppColors.wrong
         midi in player.expected && player.waiting -> colorOf(hands[midi])

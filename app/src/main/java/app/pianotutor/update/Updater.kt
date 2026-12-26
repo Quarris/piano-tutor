@@ -5,9 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
-import android.net.Uri
 import android.os.Build
-import android.provider.Settings
 import android.widget.Toast
 import androidx.core.content.IntentCompat
 import app.pianotutor.BuildConfig
@@ -25,48 +23,40 @@ object Updater {
     suspend fun check(): Update? = withContext(Dispatchers.IO) {
         if (BuildConfig.REPO.isEmpty()) return@withContext null
         try {
-            val body = open("https://api.github.com/repos/${BuildConfig.REPO}/releases/latest").inputStream.use { it.readBytes() }
-            val release = JSONObject(body.decodeToString())
+            val connection = open("https://api.github.com/repos/${BuildConfig.REPO}/releases/latest")
+            if (connection.responseCode == HttpURLConnection.HTTP_NOT_FOUND) return@withContext null
+            val release = JSONObject(connection.inputStream.use { it.readBytes() }.decodeToString())
             val version = release.getString("tag_name").removePrefix("v")
             val assets = release.getJSONArray("assets")
             val apk = (0 until assets.length()).map { assets.getJSONObject(it) }.firstOrNull { it.getString("name").endsWith(".apk") }
             if (apk != null && isNewer(version, BuildConfig.VERSION_NAME)) Update(version, apk.getString("browser_download_url")) else null
-        } catch (_: IOException) {
-            null
-        } catch (_: JSONException) {
-            null
+        } catch (e: JSONException) {
+            throw IOException(e)
         }
     }
 
-    suspend fun install(context: Context, update: Update, onProgress: (String) -> Unit) {
-        val packages = context.packageManager
-        if (!packages.canRequestPackageInstalls()) {
-            Toast.makeText(context, "Allow Piano Tutor to install updates, then tap update again", Toast.LENGTH_LONG).show()
-            context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")))
-            return
-        }
-        val installer = packages.packageInstaller
+    suspend fun install(context: Context, update: Update, onProgress: (Long) -> Unit, beforeInstall: suspend () -> Unit) {
+        val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
         }
-        try {
-            val id = withContext(Dispatchers.IO) { installer.createSession(params) }
-            installer.openSession(id).use { session ->
-                download(update, session, onProgress)
-                onProgress("Installing…")
-                val result = PendingIntent.getBroadcast(
-                    context, id, Intent(context, InstallReceiver::class.java),
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
-                )
-                session.commit(result.intentSender)
-            }
-        } catch (_: IOException) {
-            Toast.makeText(context, "Update download failed", Toast.LENGTH_LONG).show()
+        val id = withContext(Dispatchers.IO) {
+            installer.mySessions.forEach { installer.abandonSession(it.sessionId) }
+            installer.createSession(params)
+        }
+        installer.openSession(id).use { session ->
+            download(update, session, onProgress)
+            beforeInstall()
+            val result = PendingIntent.getBroadcast(
+                context, id, Intent(context, InstallReceiver::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+            )
+            session.commit(result.intentSender)
         }
     }
 
-    private suspend fun download(update: Update, session: PackageInstaller.Session, onProgress: (String) -> Unit) =
+    private suspend fun download(update: Update, session: PackageInstaller.Session, onProgress: (Long) -> Unit) =
         withContext(Dispatchers.IO) {
             val connection = open(update.url)
             val total = connection.contentLengthLong
@@ -79,7 +69,7 @@ object Updater {
                         if (count < 0) break
                         output.write(buffer, 0, count)
                         done += count
-                        if (total > 0) withContext(Dispatchers.Main) { onProgress("Downloading ${done * 100 / total}%") }
+                        if (total > 0) withContext(Dispatchers.Main) { onProgress(done * 100 / total) }
                     }
                     session.fsync(output)
                 }

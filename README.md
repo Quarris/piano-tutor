@@ -4,11 +4,13 @@ Android app that shows falling notes over a piano, listens through the microphon
 
 ## Using the app
 
+- **Play:** opens the piano on its own. **Library** and **Settings** are at the top.
+- **Library:** pick a song to practise, or import one: `.pdf`, `.mid`, `.musicxml` or `.mxl`.
+- **Settings:** Easy chords accepts a chord once more than half of its notes are heard. Off means every note is needed.
+- **About:** shows the version and checks for updates.
 - **Hands:** practise left, right or both. The other hand is shown dimmed.
-- **Easy chords:** accept a chord once more than half of its notes are heard. Off means every note is needed.
 - **Colours:** blue is right hand, orange is left hand, green is heard, red is a wrong note.
-- **Play on screen:** the piano on the phone works too, with sound and several fingers at once.
-- **Import song:** `.pdf`, `.mid`, `.musicxml` or `.mxl`.
+- **Touch:** the piano on the phone works too, with sound and several fingers at once.
 - **PDF sheet music:** printed music only. The first one downloads a 175 MB music reader, then PDFs are converted on the phone itself.
 
 ## Test piano
@@ -31,7 +33,7 @@ To use it on a website too, copy the contents of `dist` into any folder of a Git
 2. Push a version tag, or publish a GitHub release with one, such as `v1.0.0`.
 3. The workflow builds `piano-tutor.apk` and `test-piano.exe` and attaches them to the release.
 
-The app offers the newest release when it opens. Always sign with the same keystore, because Android rejects updates signed with a different one.
+The app downloads and installs the newest release by itself when it opens. It waits until you leave the piano and the library. The first time, Android asks you to allow installs from the app. Always sign with the same keystore, because Android rejects updates signed with a different one.
 
 ## Credits
 

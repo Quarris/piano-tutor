@@ -9,7 +9,7 @@ import app.pianotutor.song.Hand
 import app.pianotutor.song.Song
 import kotlin.math.abs
 
-class Player(private val song: Song, val hand: Hand?, private val acceptMost: Boolean) {
+class Player(val song: Song, val hand: Hand?, private val acceptMost: Boolean) {
     private val steps = song.steps(hand)
     private var index = 0
     private var armed = false
