@@ -7,7 +7,7 @@ Android app that shows falling notes over a piano, listens through the microphon
 - **Hands:** practise left, right or both. The other hand is shown dimmed.
 - **Easy chords:** accept a chord once more than half of its notes are heard. Off means every note is needed.
 - **Colours:** blue is right hand, orange is left hand, green is heard, red is a wrong note.
-- **Missed by the microphone?** Tap the key on screen.
+- **Play on screen:** the piano on the phone works too, with sound and several fingers at once.
 - **Import song:** `.mid`, `.musicxml` or `.mxl`.
 - **PDF sheet music:** convert it to `.mxl` with [Audiveris](https://github.com/Audiveris/audiveris) on a PC, then import that.
 
@@ -26,4 +26,4 @@ The app offers the newest release when it opens. Always sign with the same keyst
 ## Credits
 
 - Note detection model: [Basic Pitch](https://github.com/spotify/basic-pitch) by Spotify, Apache License 2.0
-- Test piano samples: [Salamander Grand Piano](https://archive.org/details/SalamanderGrandPianoV3) by Alexander Holm, CC BY 3.0, trimmed and converted
+- Piano samples: [Salamander Grand Piano](https://archive.org/details/SalamanderGrandPianoV3) by Alexander Holm, CC BY 3.0, trimmed and converted

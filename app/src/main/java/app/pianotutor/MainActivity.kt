@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -14,6 +15,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import app.pianotutor.library.LibraryScreen
+import app.pianotutor.play.PianoSound
 import app.pianotutor.play.PlayerScreen
 import app.pianotutor.song.Song
 import app.pianotutor.ui.AppColors
@@ -29,9 +31,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(colorScheme = AppColors.scheme) {
                 Surface {
+                    val sound = remember { PianoSound(this) }
+                    DisposableEffect(sound) { onDispose { sound.close() } }
                     var playing by remember { mutableStateOf<Song?>(null) }
                     LibraryScreen(visible = playing == null, onPlay = { playing = it })
-                    playing?.let { PlayerScreen(it, onBack = { playing = null }) }
+                    playing?.let { PlayerScreen(it, sound, onBack = { playing = null }) }
                 }
             }
         }
