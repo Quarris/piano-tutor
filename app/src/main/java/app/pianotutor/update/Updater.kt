@@ -11,8 +11,6 @@ import androidx.core.content.IntentCompat
 import app.pianotutor.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.json.JSONException
-import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -22,17 +20,13 @@ class Update(val version: String, val url: String)
 object Updater {
     suspend fun check(): Update? = withContext(Dispatchers.IO) {
         if (BuildConfig.REPO.isEmpty()) return@withContext null
-        try {
-            val connection = open("https://api.github.com/repos/${BuildConfig.REPO}/releases/latest")
-            if (connection.responseCode == HttpURLConnection.HTTP_NOT_FOUND) return@withContext null
-            val release = JSONObject(connection.inputStream.use { it.readBytes() }.decodeToString())
-            val version = release.getString("tag_name").removePrefix("v")
-            val assets = release.getJSONArray("assets")
-            val apk = (0 until assets.length()).map { assets.getJSONObject(it) }.firstOrNull { it.getString("name").endsWith(".apk") }
-            if (apk != null && isNewer(version, BuildConfig.VERSION_NAME)) Update(version, apk.getString("browser_download_url")) else null
-        } catch (e: JSONException) {
-            throw IOException(e)
-        }
+        // GitHub's API answers only 60 checks an hour from one address, which many phones can share. The website isn't bound by that.
+        val releases = "https://github.com/${BuildConfig.REPO}/releases"
+        val latest = open("$releases/latest").apply { instanceFollowRedirects = false }.getHeaderField("Location")
+            ?: throw IOException("No answer from GitHub")
+        val tag = latest.substringAfter("/tag/", "")
+        val version = tag.removePrefix("v")
+        if (isNewer(version, BuildConfig.VERSION_NAME)) Update(version, "$releases/download/$tag/piano-tutor.apk") else null
     }
 
     suspend fun install(context: Context, update: Update, onProgress: (Long) -> Unit, beforeInstall: suspend () -> Unit) {
