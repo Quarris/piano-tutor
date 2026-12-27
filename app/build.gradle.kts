@@ -3,7 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val appVersion = providers.gradleProperty("appVersion").getOrElse("0.0.1")
+val appVersion = providers.fileContents(rootProject.layout.projectDirectory.file("version.txt")).asText.get().trim()
 val repo = providers.environmentVariable("GITHUB_REPOSITORY").getOrElse("")
 val keystore = providers.environmentVariable("KEYSTORE_FILE").orNull
 

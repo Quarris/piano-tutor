@@ -30,8 +30,8 @@ To use it on a website too, copy the contents of `dist` into any folder of a Git
 ## Releasing
 
 1. One time only: add the repository secrets `KEYSTORE_BASE64` and `KEYSTORE_PASSWORD`.
-2. Push a version tag, or publish a GitHub release with one, such as `v1.0.0`.
-3. The workflow builds `piano-tutor.apk` and `test-piano.exe` and attaches them to the release.
+2. Put the new version in `version.txt`, such as `1.0.3`, and push it to `main`. The body of the commit message becomes the release description.
+3. The workflow tests and builds `piano-tutor.apk` and `test-piano.exe`, then publishes them as a release.
 
 The app downloads and installs the newest release by itself when it opens. It waits until you leave the piano and the library. The first time, Android asks you to allow installs from the app. Always sign with the same keystore, because Android rejects updates signed with a different one.
 

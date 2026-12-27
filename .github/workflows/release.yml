@@ -2,22 +2,14 @@ name: Release
 
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths: [version.txt]
 
 permissions:
-  contents: write
-
-env:
-  GH_TOKEN: ${{ github.token }}
+  contents: read
 
 jobs:
-  create:
-    runs-on: ubuntu-latest
-    steps:
-      - run: gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" || gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --generate-notes
-
   android:
-    needs: create
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -38,20 +30,36 @@ jobs:
         run: |
           test -n "$KEYSTORE_BASE64" || { echo "::error::Add the KEYSTORE_BASE64 and KEYSTORE_PASSWORD secrets first"; exit 1; }
           echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE"
-          ./gradlew testDebugUnitTest assembleRelease -PappVersion="${GITHUB_REF_NAME#v}"
+          ./gradlew testDebugUnitTest assembleRelease
           mv app/build/outputs/apk/release/app-release.apk piano-tutor.apk
-      - run: gh release upload "$GITHUB_REF_NAME" piano-tutor.apk --clobber
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: piano-tutor.apk
 
   test-piano:
-    needs: create
     runs-on: windows-latest
-    defaults:
-      run:
-        shell: bash
     steps:
       - uses: actions/checkout@v4
       - run: cargo build --release --locked
         working-directory: test-piano
         env:
           RUSTFLAGS: -C target-feature=+crt-static
-      - run: gh release upload "$GITHUB_REF_NAME" test-piano/target/release/test-piano.exe --clobber
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-piano
+          path: test-piano/target/release/test-piano.exe
+
+  publish:
+    needs: [android, test-piano]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - run: gh release create "v$(cat version.txt)" piano-tutor.apk test-piano.exe --target "$GITHUB_SHA" --notes "$(git log -1 --format=%b)"
+        env:
+          GH_TOKEN: ${{ github.token }}
