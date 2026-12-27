@@ -2,6 +2,7 @@ package app.pianotutor.play
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +26,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.toSize
+import app.pianotutor.listen.MidiPiano
 import app.pianotutor.song.Hand
 import app.pianotutor.ui.AppColors
 import kotlinx.coroutines.launch
@@ -35,23 +37,24 @@ private const val GAP = 2f
 private class Touch(val midi: Int, val stream: Int, val color: Color)
 
 @Composable
-fun FallingNotes(player: Player?, sound: PianoSound, modifier: Modifier) {
+fun FallingNotes(player: Player?, sound: PianoSound, piano: MidiPiano, modifier: Modifier) {
     val song = player?.song
     var layout by remember(song) { mutableStateOf<KeyboardLayout?>(null) }
     val text = rememberTextMeasurer(cacheSize = 64)
     val scope = rememberCoroutineScope()
     val touches = remember(player) { mutableStateMapOf<PointerId, Touch>() }
+    val pianoKeys = remember(player) { mutableStateMapOf<Int, Color>() }
 
-    fun press(midi: Int) = Touch(
-        midi,
-        sound.press(midi),
-        when {
-            player == null -> AppColors.pressed
-            player.touch(midi, System.nanoTime() / 1e9) -> AppColors.heard
-            player.waiting -> AppColors.wrong
-            else -> AppColors.pressed
-        },
-    )
+    fun press(midi: Int) = when {
+        player == null -> AppColors.pressed
+        player.touch(midi, System.nanoTime() / 1e9) -> AppColors.heard
+        player.waiting -> AppColors.wrong
+        else -> AppColors.pressed
+    }
+
+    LaunchedEffect(player, piano) {
+        piano.keyChanges.collect { (midi, down) -> if (down) pianoKeys[midi] = press(midi) else pianoKeys.remove(midi) }
+    }
 
     Canvas(
         modifier
@@ -63,7 +66,7 @@ fun FallingNotes(player: Player?, sound: PianoSound, modifier: Modifier) {
                         val held = touches[pointer.id]
                         if (held?.midi == key) continue
                         touches.remove(pointer.id)?.let { scope.launch { sound.release(it.stream) } }
-                        if (key != null) touches[pointer.id] = press(key)
+                        if (key != null) touches[pointer.id] = Touch(key, sound.press(key), press(key))
                     }
                 }
             },
@@ -71,7 +74,7 @@ fun FallingNotes(player: Player?, sound: PianoSound, modifier: Modifier) {
         layout?.let {
             drawLanes(it)
             if (player != null) drawNotes(it, player, text)
-            drawKeys(it, player, touches.values, text)
+            drawKeys(it, player, pianoKeys + touches.values.associate { touch -> touch.midi to touch.color }, text)
         }
     }
 }
@@ -105,7 +108,7 @@ private fun DrawScope.drawNotes(layout: KeyboardLayout, player: Player, text: Te
 private fun DrawScope.drawKeys(
     layout: KeyboardLayout,
     player: Player?,
-    touches: Collection<Touch>,
+    pressed: Map<Int, Color>,
     text: TextMeasurer,
 ) {
     val hands = if (player?.waiting == true) {
@@ -115,7 +118,7 @@ private fun DrawScope.drawKeys(
         emptyMap()
     }
 
-    fun fill(midi: Int, idle: Color) = touches.firstOrNull { it.midi == midi }?.color ?: when {
+    fun fill(midi: Int, idle: Color) = pressed[midi] ?: when {
         player == null -> idle
         midi in player.heard -> AppColors.heard
         midi in player.wrong -> AppColors.wrong

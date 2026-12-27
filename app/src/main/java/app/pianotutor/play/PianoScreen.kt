@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import app.pianotutor.listen.MidiPiano
 import app.pianotutor.listen.listenToPiano
 import app.pianotutor.song.Hand
 import app.pianotutor.song.Song
@@ -46,6 +47,7 @@ private const val WIDE_DP = 600
 fun PianoScreen(
     song: Song?,
     sound: PianoSound,
+    piano: MidiPiano,
     easyChords: Boolean,
     onBack: () -> Unit,
     onLibrary: () -> Unit,
@@ -55,7 +57,7 @@ fun PianoScreen(
     val wide = LocalConfiguration.current.screenWidthDp >= WIDE_DP
 
     KeepScreenOn()
-    val micProblem = if (song != null) listenWithMicrophone { player } else null
+    val micProblem = if (song != null && piano.name == null) listenWithMicrophone { player } else null
 
     LaunchedEffect(player) {
         val current = player ?: return@LaunchedEffect
@@ -82,7 +84,7 @@ fun PianoScreen(
         }
         if (!wide) controls()
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            FallingNotes(player, sound, Modifier.fillMaxSize())
+            FallingNotes(player, sound, piano, Modifier.fillMaxSize())
             if (player?.finished == true) Text("Well played!", style = MaterialTheme.typography.displaySmall, color = AppColors.heard)
         }
     }

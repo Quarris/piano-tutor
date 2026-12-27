@@ -1,6 +1,6 @@
 # Piano Tutor
 
-Android app that shows falling notes over a piano, listens through the microphone, and waits for you to play each note.
+Android app that shows falling notes over a piano, listens through the microphone or a USB cable, and waits for you to play each note.
 
 ## Using the app
 
@@ -8,6 +8,7 @@ Android app that shows falling notes over a piano, listens through the microphon
 - **Library:** pick a song to practise, or import one: `.pdf`, `.mid`, `.musicxml` or `.mxl`.
 - **Settings:** Easy chords accepts a chord once more than half of its notes are heard. Off means every note is needed. Screen orientation is Default (follows the phone's setting), Auto-rotate (always turns), Portrait or Landscape.
 - **About:** shows the version and checks for updates.
+- **Piano by USB:** connect the phone to the piano's USB TO HOST or MIDI port, and songs listen to that instead of the microphone. Settings shows whether the port sends MIDI.
 - **Hands:** practise left, right or both. The other hand is shown dimmed.
 - **Colours:** blue is right hand, orange is left hand, green is heard, red is a wrong note.
 - **Touch:** the piano on the phone works too, with sound and several fingers at once.

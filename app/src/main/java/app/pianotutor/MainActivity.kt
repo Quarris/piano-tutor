@@ -25,6 +25,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import app.pianotutor.library.LibraryScreen
+import app.pianotutor.listen.MidiPiano
 import app.pianotutor.menu.AboutScreen
 import app.pianotutor.menu.HomeScreen
 import app.pianotutor.menu.Settings
@@ -70,6 +71,8 @@ private fun App() {
     LaunchedEffect(settings.orientation) { activity?.requestedOrientation = settings.orientation }
     val sound = remember { PianoSound(context) }
     DisposableEffect(sound) { onDispose { sound.close() } }
+    val piano = remember { MidiPiano(context.applicationContext) }
+    DisposableEffect(piano) { onDispose { piano.close() } }
 
     var stack by remember { mutableStateOf(listOf<Screen>(Screen.Home)) }
     fun open(screen: Screen) {
@@ -97,11 +100,12 @@ private fun App() {
             onUpdate = { update(asked = true) },
         )
         Screen.Library -> LibraryScreen(onPlay = { open(Screen.Piano(it)) }, onBack = ::back)
-        Screen.Settings -> SettingsScreen(settings, onBack = ::back)
+        Screen.Settings -> SettingsScreen(settings, piano, onBack = ::back)
         Screen.About -> AboutScreen(updates, onUpdate = { update(asked = true) }, onBack = ::back)
         is Screen.Piano -> PianoScreen(
             screen.song,
             sound,
+            piano,
             settings.easyChords,
             onBack = ::back,
             onLibrary = { open(Screen.Library) },
