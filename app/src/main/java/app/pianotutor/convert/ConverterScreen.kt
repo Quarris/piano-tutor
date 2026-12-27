@@ -1,9 +1,9 @@
 package app.pianotutor.convert
 
+import ai.onnxruntime.OrtException
 import android.annotation.SuppressLint
 import android.net.Uri
 import android.util.Base64
-import android.view.View
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.compose.BackHandler
@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -31,9 +34,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import java.io.IOException
+import java.util.concurrent.CancellationException
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 private sealed interface Step {
@@ -48,7 +56,6 @@ fun ConverterScreen(pdf: Uri, title: String, onConverted: (String) -> Unit, onCr
     val models = remember { MusicModels(context) }
     var step by remember { mutableStateOf(if (models.ready) Step.Reading else Step.Asking(null)) }
     var downloaded by remember { mutableStateOf(0L) }
-    var page by remember { mutableStateOf("Reading the music") }
 
     BackHandler(onBack = onClose)
     Column(
@@ -79,16 +86,33 @@ fun ConverterScreen(pdf: Uri, title: String, onConverted: (String) -> Unit, onCr
                 }
             }
             Step.Reading -> {
-                Text(page)
-                LinearProgressIndicator(Modifier.fillMaxWidth())
-                Converter(
-                    pdf = pdf,
-                    models = models,
-                    onPage = { number, total -> page = "Reading page $number of $total" },
-                    onConverted = onConverted,
-                    onFailed = { step = Step.Asking(it) },
-                    onCrash = onCrash,
-                )
+                val progress = remember { ReadingProgress() }
+                Converter(pdf, models, progress, onConverted, onFailed = { step = Step.Asking(it) }, onCrash)
+                Progress(progress)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Progress(progress: ReadingProgress) {
+    val stage = when {
+        progress.pages == 0 -> "Opening the file"
+        progress.tilesLeft > 0 -> "Looking at the page"
+        progress.staves.isEmpty() -> "Finding the staves"
+        else -> "Reading the notes"
+    }
+    Row {
+        Text(if (progress.pages > 1) "Page ${progress.page} of ${progress.pages}: ${stage.lowercase()}" else stage, Modifier.weight(1f))
+        if (progress.pages > 0) Text("${(progress.share * 100).toInt()}%")
+    }
+    if (progress.pages == 0) LinearProgressIndicator(Modifier.fillMaxWidth()) else LinearProgressIndicator({ progress.share }, Modifier.fillMaxWidth())
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        itemsIndexed(progress.staves) { index, stave ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Stave ${index + 1}", Modifier.width(72.dp))
+                LinearProgressIndicator({ stave.read }, Modifier.weight(1f))
+                Text("${stave.notes} notes", Modifier.width(80.dp), textAlign = TextAlign.End)
             }
         }
     }
@@ -101,12 +125,12 @@ private fun megabytes(bytes: Long) = (bytes + 500_000) / 1_000_000
 private fun Converter(
     pdf: Uri,
     models: MusicModels,
-    onPage: (Int, Int) -> Unit,
+    progress: ReadingProgress,
     onConverted: (String) -> Unit,
     onFailed: (String) -> Unit,
     onCrash: () -> Unit,
 ) {
-    val reader = remember { MusicReader(models::file) }
+    var calls by remember { mutableStateOf<ConverterCalls?>(null) }
     AndroidView(
         // The page only runs the reader. A web page that small would still paint over the whole screen.
         modifier = Modifier.size(1.dp).alpha(0f),
@@ -114,43 +138,100 @@ private fun Converter(
             WebView(context).apply {
                 settings.javaScriptEnabled = true
                 webViewClient = ConverterFiles(context, pdf, onCrash)
-                addJavascriptInterface(ConverterCalls(this, reader, onPage, onConverted, onFailed), "pianoTutor")
+                addJavascriptInterface(ConverterCalls(this, models, progress, onConverted, onFailed).also { calls = it }, "pianoTutor")
                 loadUrl(ConverterFiles.PAGE)
             }
         },
         onRelease = {
             it.destroy()
-            thread { reader.close() }
+            calls?.close()
         },
     )
 }
 
 private class ConverterCalls(
-    private val view: View,
-    private val reader: MusicReader,
-    private val onPage: (Int, Int) -> Unit,
+    private val page: WebView,
+    models: MusicModels,
+    private val progress: ReadingProgress,
     private val onConverted: (String) -> Unit,
     private val onFailed: (String) -> Unit,
-) {
-    @JavascriptInterface
-    fun run(model: String, shapes: String, data: String): String {
-        val output = reader.run(model, Tensors(shapes, Base64.decode(data, Base64.DEFAULT)))
-        return "${output.shapes}|${Base64.encodeToString(output.data, Base64.NO_WRAP)}"
+) : AutoCloseable {
+    private val reader = MusicReader(models::file)
+    private val workers = Executors.newFixedThreadPool(MusicReader.THREADS)
+    private val staveWorker = Executors.newSingleThreadExecutor()
+    private var staves = 0
+
+    init {
+        work { reader.load() }
     }
 
     @JavascriptInterface
-    fun progress(page: Int, total: Int) {
-        view.post { onPage(page, total) }
+    fun tile(id: Int, data: String) = work {
+        answer(id, encode(reader.classify(decode(data))))
+        page.post { progress.tileSeen() }
+    }
+
+    @JavascriptInterface
+    fun stave(id: Int, data: String) {
+        val stave = staves++
+        work(staveWorker) {
+            val symbols = reader.readStave(decode(data)) { share, isNote -> page.post { progress.symbolRead(stave, share, isNote) } }
+            answer(id, encode(symbols))
+            page.post { progress.staveRead(stave) }
+        }
+    }
+
+    @JavascriptInterface
+    fun run(id: Int, model: String, shapes: String, data: String) = work {
+        val output = reader.run(model, Tensors(shapes, decode(data)))
+        answer(id, "${output.shapes}|${encode(output.data)}")
+    }
+
+    @JavascriptInterface
+    fun page(number: Int, total: Int, tiles: Int) {
+        page.post { progress.startPage(number, total, tiles) }
+    }
+
+    @JavascriptInterface
+    fun staves(total: Int) {
+        staves = 0
+        page.post { progress.startStaves(total) }
+        work { reader.finishTiles() }
     }
 
     @JavascriptInterface
     fun save(musicXml: String) {
-        view.post { onConverted(musicXml) }
+        page.post { onConverted(musicXml) }
     }
 
     @JavascriptInterface
     fun fail(kind: String) {
-        view.post { onFailed(FAILURES[kind] ?: "Something went wrong. Please try again.") }
+        page.post { onFailed(FAILURES[kind] ?: "Something went wrong. Please try again.") }
+    }
+
+    private fun work(worker: Executor = workers, job: () -> Unit) = worker.execute {
+        try {
+            job()
+        } catch (_: CancellationException) {
+        } catch (_: OrtException) {
+            fail("")
+        }
+    }
+
+    private fun answer(id: Int, reply: String) {
+        page.post { page.evaluateJavascript("answer($id, '$reply')", null) }
+    }
+
+    private fun encode(data: ByteArray) = Base64.encodeToString(data, Base64.NO_WRAP)
+    private fun decode(data: String) = Base64.decode(data, Base64.DEFAULT)
+
+    override fun close() {
+        val all = listOf(workers, staveWorker)
+        all.forEach { it.shutdownNow() }
+        thread {
+            all.forEach { it.awaitTermination(1, TimeUnit.MINUTES) }
+            reader.close()
+        }
     }
 
     private companion object {

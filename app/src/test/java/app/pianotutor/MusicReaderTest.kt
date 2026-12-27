@@ -1,29 +1,37 @@
 package app.pianotutor
 
 import app.pianotutor.convert.MusicReader
-import app.pianotutor.convert.Tensors
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+/** The models here are tiny stand-ins that count, so their answers are known. */
 class MusicReaderTest {
-    private val model = File(javaClass.getResource("/memory.onnx")!!.toURI())
+    private fun reader() = MusicReader { File(javaClass.getResource("/$it.onnx")!!.toURI()) }
 
-    private fun MusicReader.hear(shapes: String, note: Float, step: Long): Pair<String, Float> {
-        val data = ByteBuffer.allocate(12).order(ByteOrder.nativeOrder()).putFloat(note).putLong(step).array()
-        val output = run("decoder", Tensors(shapes, data))
-        return output.shapes to ByteBuffer.wrap(output.data).order(ByteOrder.nativeOrder()).getFloat()
+    @Test
+    fun `gives each pixel its highest class`() = reader().use {
+        val tile = byteArrayOf(0, 200.toByte(), 255.toByte(), 50)
+        assertArrayEquals(byteArrayOf(1, 0, 0, 1), it.classify(tile))
+        it.finishTiles()
+        assertArrayEquals(byteArrayOf(1, 0, 0, 1), it.classify(tile))
     }
 
     @Test
-    fun `keeps the decoder's memory between runs until it starts afresh`() = MusicReader { model }.use { reader ->
-        val start = "note:1x1 step:1 cache_in0:1x0"
-        val next = "note:1x1 step:1"
-        assertEquals("answer:1x1" to 2f, reader.hear(start, 2f, 1))
-        assertEquals("answer:1x1" to 10f, reader.hear(next, 3f, 2))
-        assertEquals("answer:1x1" to 27f, reader.hear(next, 4f, 3))
-        assertEquals("answer:1x1" to 5f, reader.hear(start, 5f, 1))
+    fun `reads a stave symbol by symbol until the end`() = reader().use {
+        val picture = ByteArray(2 * 1280) { -1 }.also { pixels -> pixels[400] = 0 }
+        val heard = mutableListOf<Pair<Float, Boolean>>()
+        repeat(2) { _ ->
+            heard.clear()
+            val symbols = ByteBuffer.wrap(it.readStave(picture) { share, isNote -> heard += share to isNote }).order(ByteOrder.nativeOrder()).asDoubleBuffer()
+            assertEquals(
+                listOf(4, 1, 0, 0, 0, 0, 100, 2) + listOf(5, 0, 1, 0, 0, 0, 200, 1) + listOf(6, 1, 2, 0, 0, 0, 300, 1),
+                List(symbols.remaining()) { i -> symbols[i].toInt() },
+            )
+        }
+        assertEquals(listOf(0.25f to true, 0.5f to false, 0.75f to true), heard)
     }
 }
