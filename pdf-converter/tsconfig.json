@@ -5,6 +5,7 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "types": ["vite/client"],
+    "paths": { "homr-web/*": ["./node_modules/@claudiamatosa/homr-web/dist/*"] },
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,

@@ -1,7 +1,6 @@
 package app.pianotutor.convert
 
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
@@ -22,12 +21,6 @@ class ConverterFiles(private val context: Context, private val pdf: Uri, private
         return WebResourceResponse(TYPES[path.substringAfterLast('.')] ?: "application/octet-stream", null, content)
     }
 
-    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-        if (request.url.host == HOST) return false
-        context.startActivity(Intent(Intent.ACTION_VIEW, request.url))
-        return true
-    }
-
     override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
         onCrash()
         return true
@@ -35,13 +28,11 @@ class ConverterFiles(private val context: Context, private val pdf: Uri, private
 
     companion object {
         private const val HOST = "appassets.androidplatform.net"
-        const val PAGE = "https://$HOST/index.html"
+        const val PAGE = "https://$HOST/app.html"
 
         private val TYPES = mapOf(
             "html" to "text/html",
-            "css" to "text/css",
             "js" to "text/javascript",
-            "txt" to "text/plain",
             "wasm" to "application/wasm",
         )
     }

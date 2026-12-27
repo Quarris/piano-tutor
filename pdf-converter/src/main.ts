@@ -1,12 +1,6 @@
 import './style.css';
 import { createReader, MODELS, ReadError, type ReadErrorKind, type ReadResult, type Warning } from '@claudiamatosa/homr-web';
-import { forgetModels, hasModels, loadModel } from './models';
-
-declare global {
-  interface Window {
-    pianoTutor?: { save(musicXml: string): void };
-  }
-}
+import { forgetModels, loadModel } from './models';
 
 const FAILURES: Record<ReadErrorKind, string> = {
   'no-music': 'No printed sheet music was found in that file.',
@@ -22,7 +16,6 @@ const WARNINGS: Record<Warning['kind'], string> = {
 };
 const DOWNLOAD_SIZE = MODELS.reduce((total, model) => total + model.bytes, 0);
 
-const app = window.pianoTutor;
 const find = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const picker = find('picker');
 const files = find<HTMLInputElement>('files');
@@ -31,7 +24,6 @@ const bar = find<HTMLProgressElement>('bar');
 const failure = find('error');
 const result = find('result');
 const title = find<HTMLInputElement>('title');
-const start = find('start');
 
 let stopping = new AbortController();
 let musicXml = '';
@@ -46,7 +38,6 @@ async function read(chosen: File[], signal: AbortSignal): Promise<ReadResult> {
   let downloaded = 0;
   const reader = await createReader({
     assets: new URL('./', location.href),
-    providers: app ? 'wasm' : 'auto',
     loadModel: (model) =>
       loadModel(
         model,
@@ -93,17 +84,13 @@ async function convert(chosen: File[]) {
   working.hidden = false;
   failure.textContent = '';
   try {
-    const song = await read(chosen, signal);
-    if (app) app.save(song.musicXml);
-    else showResult(song, chosen[0].name);
+    showResult(await read(chosen, signal), chosen[0].name);
   } catch (error) {
     if (signal.aborted) return;
     console.error(error);
     const kind = error instanceof ReadError ? error.kind : undefined;
     if (kind === 'model') await forgetModels();
     failure.textContent = kind ? FAILURES[kind] : 'Something went wrong. Please try again.';
-    start.textContent = 'Try again';
-    start.hidden = !app;
   } finally {
     working.hidden = true;
     files.disabled = false;
@@ -130,16 +117,3 @@ find('download').addEventListener('click', () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 });
-
-async function convertAppSong() {
-  start.hidden = true;
-  const response = await fetch('./song.pdf');
-  await convert([new File([await response.blob()], 'song.pdf')]);
-}
-
-if (app) {
-  document.body.classList.add('in-app');
-  start.addEventListener('click', convertAppSong);
-  if (await hasModels()) convertAppSong();
-  else start.hidden = false;
-}

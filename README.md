@@ -19,13 +19,13 @@ Android app that shows falling notes over a piano, listens through the microphon
 
 ## PDF converter
 
-`pdf-converter` is a static web page that turns printed sheet music (PDF or pictures) into `.musicxml`. Everything runs in the browser, and files are never uploaded. The app has it built in, so build it before building the app.
+`pdf-converter` is a static web page that turns printed sheet music (PDF or pictures) into `.musicxml`. Everything runs in the browser, and files are never uploaded. The app has its own version of it built in, so build it before building the app.
 
 ```bash
 cd pdf-converter && npm ci && npm run build
 ```
 
-To use it on a website too, copy the contents of `dist` into any folder of a GitHub Pages site. The music reader's models (175 MB) come from Hugging Face on first use, then stay in the browser's cache. Needs Node 24.18.1 or newer to build.
+To use it on a website too, copy the contents of `dist/web` into any folder of a GitHub Pages site. The music reader's models (175 MB) come from Hugging Face on first use, then stay in the browser's cache. Needs Node 24.18.1 or newer to build.
 
 ## Releasing
 

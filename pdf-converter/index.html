@@ -10,15 +10,14 @@
   <body>
     <main>
       <h1>Sheet Music Converter</h1>
-      <p class="site">Turns printed sheet music into a file that Piano Tutor can import. Your files never leave this device.</p>
+      <p>Turns printed sheet music into a file that Piano Tutor can import. Your files never leave this device.</p>
 
       <label id="picker">
         <strong>Drop a PDF here, or click to choose</strong>
         <span>PNG, JPEG and WebP pictures work too. Several files are read in order as one song.</span>
         <input id="files" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.webp" />
       </label>
-      <p class="hint">The first conversion downloads about 175 MB, which is then kept. <span class="site">A computer works best.</span></p>
-      <button id="start" class="primary" type="button" hidden>Download and convert</button>
+      <p class="hint">The first conversion downloads about 175 MB, which is then kept. A computer works best.</p>
 
       <section id="working" hidden>
         <p id="step"></p>
